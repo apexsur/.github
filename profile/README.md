@@ -32,7 +32,7 @@ be mildly embarrassing to recommend to a coworker.
 
 | Product | Division | In one sentence | Built with | License | Latest |
 |---|---|---|---|---|---|
-| [**Poopterm**](https://github.com/poopware-laboratories/poopterm) | Terminal Emulation & Text Editing | A terminal that is anything but crap. | Rust | AGPL-3.0 | [v26.12.2](https://github.com/poopware-laboratories/poopterm/releases/tag/v26.12.2) |
+| [**Poopterm**](https://github.com/poopware-laboratories/poopterm) | Terminal Emulation & Text Editing | A terminal that is anything but crap. | Rust | AGPL-3.0 | [v26.12.4](https://github.com/poopware-laboratories/poopterm/releases/tag/v26.12.4) |
 | [**caca**](https://github.com/poopware-laboratories/caca) | Terminal Emulation & Text Editing | A modal editor that selects first and asks questions later. | Zig | AGPL-3.0 | — |
 | [**pShellMaterial**](https://github.com/poopware-laboratories/pShellMaterial) | Mobile Linux | An Android-style Material 3 shell for Linux phones and tablets. | Rust | AGPL-3.0 | [v26.12.5](https://github.com/poopware-laboratories/pShellMaterial/releases/tag/v26.12.5) |
 | [**pshell-kit**](https://github.com/poopware-laboratories/pshell-kit) | Mobile Linux | The toolkit pShellMaterial's apps are built with. | Rust | AGPL-3.0 | — |
@@ -63,7 +63,7 @@ or a source build. The benchmark numbers are in
 [`docs/performance.md`](https://github.com/poopware-laboratories/poopterm/blob/main/docs/performance.md),
 including the ones we lose.
 
-<sub>[`poopware-laboratories/poopterm`](https://github.com/poopware-laboratories/poopterm) &nbsp;·&nbsp; Rust &nbsp;·&nbsp; AGPL-3.0 &nbsp;·&nbsp; ★ 7 &nbsp;·&nbsp; latest release [v26.12.2](https://github.com/poopware-laboratories/poopterm/releases/tag/v26.12.2)</sub>
+<sub>[`poopware-laboratories/poopterm`](https://github.com/poopware-laboratories/poopterm) &nbsp;·&nbsp; Rust &nbsp;·&nbsp; AGPL-3.0 &nbsp;·&nbsp; ★ 7 &nbsp;·&nbsp; latest release [v26.12.4](https://github.com/poopware-laboratories/poopterm/releases/tag/v26.12.4)</sub>
 
 #### 🧻 caca
 
