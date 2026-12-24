@@ -213,7 +213,7 @@ Open positions: none. Unpaid internships: technically all of them.
 ## Doing business with us
 
 - **Found a bug?** Open an issue on the relevant repository. We take crap reports seriously.
-- **Want to help?** Issues labelled for newcomers are waiting in [Poopterm](https://github.com/poopware-laboratories/poopterm/contribute) (4). Bring tests. Three times as many as you think.
+- **Want to help?** Issues labelled for newcomers are waiting in [Poopterm](https://github.com/poopware-laboratories/poopterm/contribute) (2). Bring tests. Three times as many as you think.
 - **Found a vulnerability?** Please don't open a public issue. [Poopterm](https://github.com/poopware-laboratories/poopterm/security/policy), [caca](https://github.com/poopware-laboratories/caca/security/policy), [Foxbat](https://github.com/poopware-laboratories/foxbat/security/policy) and [Poop Linux](https://github.com/poopware-laboratories/pooplinux/security/policy) each have a security policy explaining how to report it.
 
 ---
