@@ -9,7 +9,7 @@
 
 *Serious software. Unserious names.*
 
-Brazil &nbsp;·&nbsp; Est. October 2026 &nbsp;·&nbsp; 4 personnel &nbsp;·&nbsp; 15 projects &nbsp;·&nbsp; 0 lawsuits to date
+Brazil &nbsp;·&nbsp; Est. October 2026 &nbsp;·&nbsp; 4 personnel &nbsp;·&nbsp; 16 projects &nbsp;·&nbsp; 0 lawsuits to date
 
 </div>
 
@@ -47,6 +47,7 @@ be mildly embarrassing to recommend to a coworker.
 | [**SoC Genius**](https://github.com/poopware-laboratories/SoC-Genius) | Legacy Hardware Archaeology | Tells your jailbroken iPhone what it's made of. | Objective-C | MIT | [v1.0.0](https://github.com/poopware-laboratories/SoC-Genius/releases/tag/v1.0.0) |
 | [**CacaExplorer**](https://github.com/poopware-laboratories/CacaExplorer) | Legacy Hardware Archaeology | A file manager for Android 3.2.1 Honeycomb. | Java | AGPL-3.0 | — |
 | [**pooplabs-apt-repo**](https://github.com/poopware-laboratories/pooplabs-apt-repo) | Plumbing & Logistics | Where all of the above ends up. | Shell | — | — |
+| [**poopwm**](https://github.com/poopware-laboratories/poopwm) | Fresh From the Lab | A Wayland compositor in strict C11 | C | AGPL-3.0 | — |
 
 ### Terminal Emulation & Text Editing
 
@@ -189,6 +190,16 @@ https://poopware-laboratories.github.io/pooplabs-apt-repo/
 
 <sub>[`poopware-laboratories/pooplabs-apt-repo`](https://github.com/poopware-laboratories/pooplabs-apt-repo) &nbsp;·&nbsp; Shell &nbsp;·&nbsp; ★ 1 &nbsp;·&nbsp; [website](https://poopware-laboratories.github.io/pooplabs-apt-repo/)</sub>
 
+### Fresh From the Lab
+
+*New arrivals the board has not yet assigned to a division.*
+
+#### 🧪 poopwm
+
+A Wayland compositor in strict C11
+
+<sub>[`poopware-laboratories/poopwm`](https://github.com/poopware-laboratories/poopwm) &nbsp;·&nbsp; C &nbsp;·&nbsp; AGPL-3.0 &nbsp;·&nbsp; ★ 0</sub>
+
 ## Corporate values
 
 1. **Your files are safe.** Atomic saves, undo for everything, no truncation on crash.
@@ -214,7 +225,7 @@ Open positions: none. Unpaid internships: technically all of them.
 
 - **Found a bug?** Open an issue on the relevant repository. We take crap reports seriously.
 - **Want to help?** Issues labelled for newcomers are waiting in [Poopterm](https://github.com/poopware-laboratories/poopterm/contribute) (2). Bring tests. Three times as many as you think.
-- **Found a vulnerability?** Please don't open a public issue. [Poopterm](https://github.com/poopware-laboratories/poopterm/security/policy), [caca](https://github.com/poopware-laboratories/caca/security/policy), [Foxbat](https://github.com/poopware-laboratories/foxbat/security/policy) and [Poop Linux](https://github.com/poopware-laboratories/pooplinux/security/policy) each have a security policy explaining how to report it.
+- **Found a vulnerability?** Please don't open a public issue. [Poopterm](https://github.com/poopware-laboratories/poopterm/security/policy), [caca](https://github.com/poopware-laboratories/caca/security/policy), [Foxbat](https://github.com/poopware-laboratories/foxbat/security/policy), [Poop Linux](https://github.com/poopware-laboratories/pooplinux/security/policy) and [poopwm](https://github.com/poopware-laboratories/poopwm/security/policy) each have a security policy explaining how to report it.
 
 ---
 
