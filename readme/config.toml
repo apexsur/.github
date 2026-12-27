@@ -19,13 +19,12 @@ by = "Joaquín Torres García, Montevideo, 1935"
 # archived repository, list it. To leave one out, set `hidden = true`.
 
 [[repos]]
-repo = "poopterm"
+repo = "arara"
 id = 1419241437
-name = "pica"
 line = "A fast terminal for Linux, macOS, FreeBSD and iOS"
 
 [[repos]]
-repo = "caca"
+repo = "hornero"
 id = 1428371875
 name = "Hornero"
 line = "A code editor that selects first, then acts"
@@ -71,7 +70,6 @@ id = 1443044598
 line = "Our fork of the Linux kernel"
 
 [[repos]]
-repo = "pooplabs-apt-repo"
+repo = "packages"
 id = 1425949744
-name = "packages"
 line = "APT repository for Debian and Cydia"

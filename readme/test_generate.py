@@ -15,7 +15,7 @@ CONFIG = {
     "quote": {"lines": ["Nuestro norte", "es el Sur."], "by": "Joaquín Torres García, Montevideo, 1935"},
     "repos": [
         {"repo": "tero", "line": "A Wayland compositor in strict C11"},
-        {"repo": "poopterm", "id": 1, "name": "pica", "line": "A fast terminal"},
+        {"repo": "oldname", "id": 1, "name": "newname", "line": "A fast terminal"},
         {"repo": "linux", "id": 2, "line": "Our fork of the Linux kernel"},
     ],
 }
@@ -26,19 +26,19 @@ def repo(id, name, description=None, fork=False, archived=False, private=False):
             "html_url": f"https://github.com/apexsur/{name}", "fork": fork, "archived": archived}
 
 
-LIVE = [repo(1, "poopterm"), repo(2, "linux", fork=True), repo(3, "tero")]
+LIVE = [repo(1, "oldname"), repo(2, "linux", fork=True), repo(3, "tero")]
 
 
 class Rows(unittest.TestCase):
     def test_config_order_names_and_lines_win(self):
         rows = g.rows(LIVE, CONFIG)
-        self.assertEqual([r.name for r in rows], ["tero", "pica", "linux"])
+        self.assertEqual([r.name for r in rows], ["tero", "newname", "linux"])
         self.assertEqual(rows[1].line, "A fast terminal")
 
     def test_a_rename_on_github_moves_the_link_and_keeps_the_place(self):
-        renamed = [repo(1, "pica"), repo(2, "linux", fork=True), repo(3, "tero")]
+        renamed = [repo(1, "newname"), repo(2, "linux", fork=True), repo(3, "tero")]
         row = g.rows(renamed, CONFIG)[1]
-        self.assertEqual((row.name, row.url), ("pica", "https://github.com/apexsur/pica"))
+        self.assertEqual((row.name, row.url), ("newname", "https://github.com/apexsur/newname"))
 
     def test_a_new_repository_is_appended_with_its_description(self):
         rows = g.rows(LIVE + [repo(9, "zonda", "A wind.")], CONFIG)
@@ -50,7 +50,7 @@ class Rows(unittest.TestCase):
 
     def test_a_listed_repo_that_is_gone_or_private_is_left_out(self):
         self.assertEqual([r.name for r in g.rows(LIVE[1:], CONFIG)], ["tero", "linux"])
-        private = [repo(1, "poopterm", private=True), repo(5, "secret", private=True)] + LIVE[1:]
+        private = [repo(1, "oldname", private=True), repo(5, "secret", private=True)] + LIVE[1:]
         self.assertEqual([r.name for r in g.rows(private, CONFIG)], ["tero", "linux"])
 
     def test_a_hidden_repo_stays_out(self):
@@ -136,8 +136,8 @@ class Page(unittest.TestCase):
         self.assertIn(source[source.index("<defs>"):], self.svgs["img/icon-phone.svg"])
 
     def test_every_row_links_to_its_repository_and_reads_aloud(self):
-        self.assertIn('<a href="https://github.com/apexsur/poopterm">', self.page)
-        self.assertIn('alt="pica: A fast terminal"', self.page)
+        self.assertIn('<a href="https://github.com/apexsur/oldname">', self.page)
+        self.assertIn('alt="newname: A fast terminal"', self.page)
         self.assertEqual(self.page.count("<img "), self.page.count(' alt="'))
 
     def test_descriptions_cannot_break_out_of_the_page(self):
@@ -145,8 +145,8 @@ class Page(unittest.TestCase):
         self.assertNotIn("<script", files["README.md"])
 
     def test_a_repo_named_like_a_page_image_gets_its_own_file(self):
-        files = g.build(LIVE + [repo(9, "mark"), repo(10, "pica")], CONFIG)
-        self.assertTrue({"img/mark-9-light.svg", "img/pica-10-light.svg"} <= files.keys())
+        files = g.build(LIVE + [repo(9, "mark"), repo(10, "newname")], CONFIG)
+        self.assertTrue({"img/mark-9-light.svg", "img/newname-10-light.svg"} <= files.keys())
 
     def test_no_image_asks_for_a_width_and_a_theme_at_once(self):
         # GitHub's own theme setting may not reach such a source, and dark text
