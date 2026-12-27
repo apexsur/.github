@@ -51,12 +51,12 @@ line = "YouTube without an account"
 [[repos]]
 repo = "nuraxoom"
 id = 1442289872
-line = "postmarketOS-based Linux for the Motorola Xoom"
+hidden = true
 
 [[repos]]
 repo = "droidian-amar_row"
 id = 1443316429
-line = "Droidian for the Lenovo Tab M10 HD"
+hidden = true
 
 [[repos]]
 repo = "SoC-Genius"
@@ -67,7 +67,7 @@ line = "Tells a jailbroken iPhone what it is made of"
 [[repos]]
 repo = "linux"
 id = 1443044598
-line = "Our fork of the Linux kernel"
+hidden = true
 
 [[repos]]
 repo = "packages"

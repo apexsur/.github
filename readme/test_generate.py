@@ -166,7 +166,8 @@ class Page(unittest.TestCase):
         for r in g.rows(live, cfg):
             self.assertEqual(g.drawable(r.line), r.line)
             self.assertEqual(g.fit(r.line, 16, "regular", g.ROW_W, g.LINE), r.line)
-        self.assertEqual(g.build(live, cfg)["README.md"].count("<a href="), len(cfg["repos"]))
+        shown = [e for e in cfg["repos"] if not e.get("hidden")]
+        self.assertEqual(g.build(live, cfg)["README.md"].count("<a href="), len(shown))
 
     def test_the_same_input_gives_the_same_files(self):
         self.assertEqual(self.files, g.build(LIVE, CONFIG))
