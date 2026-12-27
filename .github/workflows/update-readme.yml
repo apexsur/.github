@@ -23,18 +23,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Generate profile/README.md
+      - name: Test the generator
+        run: python3 -m unittest discover -s readme
+
+      - name: Generate the page
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Optional: a token with read:org, so private org members are listed too.
-          ORG_READ_TOKEN: ${{ secrets.ORG_READ_TOKEN }}
         run: python3 readme/generate.py
 
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add profile/README.md
+          git add --all profile
           if git diff --cached --quiet; then
             echo "README unchanged"
           else

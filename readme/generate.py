@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Write profile/README.md from live GitHub data.
+"""Write the organization page: profile/README.md and the images in profile/img.
 
-Repositories, members, languages, licenses, releases, security policies and
-help-wanted issues come from the GitHub API, so renames, new repositories and
-membership changes appear on the next run. readme/config.toml adds what GitHub
-cannot know (emoji, blurbs, divisions, ordering) and readme/template.md holds
-the hand-written prose.
+GitHub's Markdown has no fonts, colours or columns, so the page is drawn as SVG,
+once for light and once for dark, and every project is its own linked image.
+Letters are drawn as outlines from geist.json, because an SVG shown as an image
+cannot load a font.
+
+The repository list comes from GitHub, so renames and new repositories appear on
+the next run. config.toml holds the order, the names and the sentences.
 
 Usage:
-    python3 readme/generate.py            # write profile/README.md
-    python3 readme/generate.py --check    # exit 1 if profile/README.md is stale
-    python3 readme/generate.py --stdout   # print instead of writing
+    python3 readme/generate.py          # write the page
+    python3 readme/generate.py --check  # exit 1 if the page is out of date
 
-Token, first found wins: ORG_READ_TOKEN, GITHUB_TOKEN, GH_TOKEN, `gh auth token`.
-Standard library only; needs Python 3.11+.
+Uses GITHUB_TOKEN, GH_TOKEN or `gh auth token` when there is one. The data is
+public, so a token only raises the rate limit. Standard library only; needs
+Python 3.11+.
 """
 
 from __future__ import annotations
@@ -26,401 +28,289 @@ import re
 import subprocess
 import sys
 import tomllib
-import urllib.error
 import urllib.request
-from datetime import datetime
 from pathlib import Path
+from typing import NamedTuple
 
-ROOT = Path(__file__).resolve().parent.parent
-CONFIG = ROOT / "readme" / "config.toml"
-TEMPLATE = ROOT / "readme" / "template.md"
-OUTPUT = ROOT / "profile" / "README.md"
-API = "https://api.github.com"
-HELP_LABELS = ["good first issue", "help wanted"]
-PERSONNEL_PER_ROW = 6
+HERE = Path(__file__).resolve().parent
+OUT = HERE.parent / "profile"
+FONT = json.loads((HERE / "geist.json").read_text(encoding="utf-8"))
 
-REPOS_QUERY = """
-query($org: String!, $cursor: String, $labels: [String!]) {
-  organization(login: $org) {
-    repositories(first: 100, after: $cursor, privacy: PUBLIC,
-                 orderBy: {field: NAME, direction: ASC}) {
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        databaseId name description url homepageUrl
-        isFork isArchived stargazerCount
-        primaryLanguage { name }
-        licenseInfo { spdxId }
-        latestRelease { tagName url }
-        isSecurityPolicyEnabled securityPolicyUrl
-        parent { nameWithOwner url }
-        helpIssues: issues(states: OPEN, labels: $labels) { totalCount }
-      }
-    }
-  }
+# ink, grey, and the brand's own file for the mark
+THEMES = {
+    "light": ("#0a0a0a", "#595959", "mark-black.svg"),
+    "dark": ("#f5f5f5", "#a3a8b0", "mark-white.svg"),
 }
-"""
 
-MEMBERS_QUERY = """
-query($org: String!, $cursor: String) {
-  organization(login: $org) {
-    membersWithRole(first: 100, after: $cursor) {
-      pageInfo { hasNextPage endCursor }
-      nodes { databaseId login name url }
-    }
-  }
-}
-"""
+# Letter spacing, in ems.
+TIGHT, NAME, LINE = -0.045, -0.03, -0.01
 
-ORG_QUERY = """
-query($org: String!) {
-  organization(login: $org) {
-    name login description location createdAt avatarUrl databaseId
-  }
-}
-"""
+ROW_W, ROW_H = 364, 64
+# The dots reach from 156.8 to 867.2 across and 86.4 to 937.6 down the mark's
+# 1024-unit canvas, and the app icon's tile from 100 to 924 both ways. Showing
+# just those boxes lines them up with the text.
+MARK_BOX = (156.8, 86.4, 710.4, 851.2)
+ICON_BOX = (100, 100, 824, 824)
 
-
-def warn(message: str) -> None:
-    print(f"warning: {message}", file=sys.stderr)
+# The mark floats left of the rows, which takes about 800px. GitHub has that on
+# a desktop window. On narrower ones the app icon stands above the rows. It has
+# its own background, so it needs no dark version. That matters: GitHub's theme
+# setting reaches a plain (prefers-color-scheme: dark) source, but there is a
+# report of it missing one that also asks for a width. Never combine the two.
+#
+# The icon's canvas is wide enough that no row fits beside it, counting the 20px
+# GitHub adds to a floated image, and the phone's is narrow enough for the page.
+MARK_W = 400
+ICON_SIZES = {"medium": ("(max-width: 1279px)", 450), "phone": ("(max-width: 699px)", 270)}
 
 
 # --------------------------------------------------------------------------
-# GitHub access
+# Repositories
 
 
-def find_token() -> str:
-    for name in ("ORG_READ_TOKEN", "GITHUB_TOKEN", "GH_TOKEN"):
+class Row(NamedTuple):
+    id: int
+    name: str
+    line: str
+    url: str
+
+
+def rows(live: list[dict], cfg: dict) -> list[Row]:
+    """Listed repositories in config order, then any others GitHub has."""
+    live = [r for r in live if not r.get("private")]
+    by_id = {r["id"]: r for r in live}
+    by_name = {r["name"].lower(): r for r in live}
+    out, seen = [], set()
+    for entry in cfg["repos"]:
+        repo = by_id.get(entry["id"]) if "id" in entry else by_name.get(entry["repo"].lower())
+        if repo is None:
+            print(f"warning: {entry['repo']} is not a public repository, left out", file=sys.stderr)
+            continue
+        seen.add(repo["id"])
+        if not entry.get("hidden"):
+            out.append(row(repo, entry))
+    for repo in live:
+        if repo["id"] not in seen and not repo["fork"] and not repo["archived"] and repo["name"] != ".github":
+            out.append(row(repo, {}))
+    return out
+
+
+def row(repo: dict, entry: dict) -> Row:
+    line = entry.get("line") or (repo["description"] or "").strip().removesuffix(".")
+    return Row(repo["id"], entry.get("name", repo["name"]), line, repo["html_url"])
+
+
+def fetch(org: str) -> list[dict]:
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "org-profile-readme"}
+    if token := find_token():
+        headers["Authorization"] = f"Bearer {token}"
+    repos, page = [], 1
+    while True:
+        url = f"https://api.github.com/orgs/{org}/repos?type=public&sort=created&direction=asc&per_page=100&page={page}"
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as resp:
+            batch = json.load(resp)
+        repos += batch
+        if len(batch) < 100:
+            return repos or sys.exit("error: GitHub listed no public repositories, so the page was left alone.")
+        page += 1
+
+
+def find_token() -> str | None:
+    for name in ("GITHUB_TOKEN", "GH_TOKEN"):
         if os.environ.get(name):
             return os.environ[name]
     try:
-        out = subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=True)
-        if out.stdout.strip():
-            return out.stdout.strip()
+        return subprocess.run(["gh", "auth", "token"], capture_output=True, text=True, check=True).stdout.strip() or None
     except (OSError, subprocess.CalledProcessError):
-        pass
-    sys.exit("error: no GitHub token. Set GITHUB_TOKEN or log in with `gh auth login`.")
-
-
-class GitHub:
-    def __init__(self, token: str) -> None:
-        self.token = token
-
-    def _request(self, method: str, url: str, body: dict | None = None):
-        data = json.dumps(body).encode() if body is not None else None
-        req = urllib.request.Request(url, data=data, method=method, headers={
-            "Authorization": f"Bearer {self.token}",
-            "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-            "User-Agent": "org-profile-readme-generator",
-        })
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.load(resp) if resp.status != 204 else None
-
-    def rest(self, path: str):
-        return self._request("GET", f"{API}{path}")
-
-    def graphql(self, query: str, **variables) -> dict:
-        result = self._request("POST", f"{API}/graphql", {"query": query, "variables": variables})
-        if result.get("errors"):
-            raise RuntimeError(f"GraphQL error: {result['errors']}")
-        return result["data"]
-
-    def paginate(self, query: str, field: str, **variables) -> list[dict]:
-        nodes, cursor = [], None
-        while True:
-            conn = self.graphql(query, cursor=cursor, **variables)["organization"][field]
-            nodes += [n for n in conn["nodes"] if n]
-            if not conn["pageInfo"]["hasNextPage"]:
-                return nodes
-            cursor = conn["pageInfo"]["endCursor"]
-
-    def is_org_member(self, org: str) -> bool:
-        """True when the token belongs to an active member, who can see private members."""
-        try:
-            return self.rest(f"/user/memberships/orgs/{org}").get("state") == "active"
-        except urllib.error.HTTPError:
-            return False  # e.g. the Actions GITHUB_TOKEN, which is not a user
+        return None
 
 
 # --------------------------------------------------------------------------
-# Data gathering
+# Text
 
 
-def load_members(gh: GitHub, org: str, cfg: dict) -> list[dict]:
-    if gh.is_org_member(org):
-        members = {m["databaseId"]: m for m in gh.paginate(MEMBERS_QUERY, "membersWithRole", org=org)}
-        print(f"members: full list from GitHub ({len(members)})", file=sys.stderr)
-    else:
-        # A token outside the org (such as the Actions GITHUB_TOKEN) can't use
-        # membersWithRole and sees only public members, so add the fallback IDs.
-        public = gh.rest(f"/orgs/{org}/public_members?per_page=100")
-        ids = [u["id"] for u in public] + [i for i in cfg.get("fallback", []) if i not in {u["id"] for u in public}]
-        print(f"members: {len(public)} public plus config fallback "
-              "(set ORG_READ_TOKEN for the full list)", file=sys.stderr)
-        members = {}
-        for uid in ids:
-            try:
-                user = gh.rest(f"/user/{uid}")
-            except urllib.error.HTTPError as err:
-                warn(f"member {uid}: {err}")
-                continue
-            members[uid] = {"databaseId": uid, "login": user["login"],
-                            "name": user.get("name"), "url": user["html_url"]}
-
-    hidden = set(cfg.get("hidden", []))
-    order = {uid: i for i, uid in enumerate(cfg.get("order", []))}
-    visible = [m for uid, m in members.items() if uid not in hidden]
-    return sorted(visible, key=lambda m: (order.get(m["databaseId"], len(order)), m["login"].lower()))
+def drawable(text: str) -> str:
+    """The text without characters the font lacks, such as emoji."""
+    return " ".join("".join(c for c in text if c in FONT["medium"]["glyphs"]).split())
 
 
-def select_repos(all_repos: list[dict], cfg: dict) -> tuple[list[tuple[str, list[dict]]], dict]:
-    """Return [(division name, [repo, ...]), ...] and each shown repo's config entry."""
-    repo_cfg: dict[str, dict] = cfg.get("repo", {})
-    rules = cfg.get("repos", {})
-    by_id = {r["databaseId"]: r for r in all_repos}
-    by_name = {r["name"]: r for r in all_repos}
-    cfg_by_id = {c["id"]: c for c in repo_cfg.values() if "id" in c}
+def advances(text: str, size: float, weight: str, tracking: float) -> list[float]:
+    """Where each letter starts, and where the last one ends."""
+    font, x, out = FONT[weight], 0.0, [0.0]
+    for i, c in enumerate(text):
+        x += font["glyphs"][c][0] + font["kern"].get(text[i:i + 2], 0)
+        x += tracking * font["units"] if i < len(text) - 1 else 0
+        out.append(x * size / font["units"])
+    return out
 
-    def entry_for(repo: dict) -> dict:
-        return cfg_by_id.get(repo["databaseId"]) or repo_cfg.get(repo["name"], {})
 
-    def resolve(key: str) -> dict | None:
-        c = repo_cfg.get(key, {})
-        if "id" in c:
-            return by_id.get(c["id"])
-        return by_name.get(key)
+def width(text: str, size: float, weight: str, tracking: float = 0) -> float:
+    return advances(text, size, weight, tracking)[-1]
 
-    for key, c in repo_cfg.items():
-        if resolve(key) is None:
-            warn(f"[repo.{key}] matches no public repository (renamed or deleted?)")
-        elif "id" not in c:
-            warn(f"[repo.{key}] has no id; add `id = {by_name[key]['databaseId']}` "
-                 "so a rename is followed")
 
-    def shown(repo: dict) -> bool:
-        c = entry_for(repo)
-        if c.get("hidden"):
-            return False
-        if c.get("include"):
-            return True
-        if repo["name"] in rules.get("exclude_names", []):
-            return False
-        if repo["isFork"] and not rules.get("include_forks", False):
-            return False
-        if repo["isArchived"] and not rules.get("include_archived", True):
-            return False
-        return True
+def fit(text: str, size: float, weight: str, room: float, tracking: float = 0) -> str:
+    """The text, cut between words and ended with "…" if it is wider than the room."""
+    if width(text, size, weight, tracking) <= room:
+        return text
+    end = len(text)
+    while end and width(text[:end].rstrip() + "…", size, weight, tracking) > room:
+        end -= 1
+    cut = text[:end]
+    if " " in cut and text[end:end + 1] != " ":
+        cut = cut[:cut.rindex(" ")]
+    return cut.rstrip(" ,.;:") + "…"
 
-    placed: set[int] = set()
-    divisions = []
-    for div in cfg.get("divisions", []):
-        members = []
-        for key in div.get("repos", []):
-            repo = resolve(key)
-            if repo and shown(repo) and repo["databaseId"] not in placed:
-                members.append(repo)
-                placed.add(repo["databaseId"])
-        if members:
-            divisions.append((div["name"], members))
 
-    leftovers = [r for r in all_repos if shown(r) and r["databaseId"] not in placed]
-    if leftovers:
-        divisions.append((cfg.get("unsorted", {}).get("name", "Unsorted"), leftovers))
-
-    entries = {r["databaseId"]: entry_for(r) for _, rs in divisions for r in rs}
-    return divisions, entries
+def draw(text: str, x: float, y: float, size: float, weight: str, fill: str, tracking: float = 0) -> str:
+    """One <path> with the text's left edge at x and its baseline at y."""
+    font, out = FONT[weight], []
+    scale = size / font["units"]
+    for c, start in zip(text, advances(text, size, weight, tracking)):
+        for op, args in re.findall(r"([A-Z])([^A-Z]*)", font["glyphs"][c][1]):
+            nums = [int(n) for n in re.findall(r"-?\d+", args)]
+            if op == "V":
+                points = [y - n * scale for n in nums]
+            elif op == "H":
+                points = [x + start + n * scale for n in nums]
+            else:
+                points = [y - n * scale if i % 2 else x + start + n * scale for i, n in enumerate(nums)]
+            out.append(op + " ".join(f"{p:.2f}".rstrip("0").rstrip(".") for p in points))
+    return f'<path fill="{fill}" d="{"".join(out)}"/>'
 
 
 # --------------------------------------------------------------------------
-# Rendering
+# Images
 
 
-def cell(text: str) -> str:
-    return " ".join(text.split()).replace("|", "\\|")
+def svg(w: float, h: float, *parts: str) -> str:
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">\n' + "\n".join(parts) + "\n</svg>\n"
 
 
-def english_list(items: list[str]) -> str:
-    if len(items) <= 2:
-        return " and ".join(items)
-    return ", ".join(items[:-1]) + " and " + items[-1]
+def mark(source: str, w: float) -> tuple[str, float]:
+    """The brand's dots, exactly as in its file, and their height."""
+    x, y, bw, bh = MARK_BOX
+    h = w * bh / bw
+    dots = "".join(re.findall(r"<circle[^>]*>(?:</circle>)?", (HERE / source).read_text(encoding="utf-8")))
+    return f'<svg width="{w}" height="{h:.2f}" viewBox="{x} {y} {bw} {bh}">{dots}</svg>', h
 
 
-class Renderer:
-    def __init__(self, cfg: dict, org: dict, divisions, entries, members) -> None:
-        self.cfg, self.org, self.divisions = cfg, org, divisions
-        self.entries, self.members = entries, members
-        self.repos = [r for _, rs in divisions for r in rs]
-
-    def name(self, repo: dict) -> str:
-        return self.entries[repo["databaseId"]].get("display", repo["name"])
-
-    def emoji(self, repo: dict) -> str:
-        return self.entries[repo["databaseId"]].get("emoji", self.cfg.get("unsorted", {}).get("emoji", "🧪"))
-
-    def license(self, repo: dict) -> str:
-        override = self.entries[repo["databaseId"]].get("license")
-        spdx = override or (repo["licenseInfo"] or {}).get("spdxId")
-        return spdx if spdx and spdx != "NOASSERTION" else "—"
-
-    def tagline(self, repo: dict) -> str:
-        return (self.entries[repo["databaseId"]].get("tagline")
-                or repo["description"] or "No description yet. The lab is working on it.")
-
-    def header_stats(self) -> str:
-        created = datetime.fromisoformat(self.org["createdAt"].replace("Z", "+00:00"))
-        parts = [
-            self.org.get("location"),
-            f"Est. {created:%B %Y}",
-            f"{len(self.members)} personnel",
-            f"{len(self.repos)} projects",
-            self.cfg.get("header_extra"),
-        ]
-        return " &nbsp;·&nbsp; ".join(p for p in parts if p)
-
-    def portfolio_table(self) -> str:
-        rows = ["| Product | Division | In one sentence | Built with | License | Latest |",
-                "|---|---|---|---|---|---|"]
-        for division, repos in self.divisions:
-            for r in repos:
-                product = f"[**{self.name(r)}**]({r['url']})"
-                if r["isArchived"]:
-                    product += " *(archived)*"
-                rel = r["latestRelease"]
-                latest = f"[{rel['tagName']}]({rel['url']})" if rel else "—"
-                lang = (r["primaryLanguage"] or {}).get("name", "—")
-                rows.append(f"| {product} | {cell(division)} | {cell(self.tagline(r))} "
-                            f"| {lang} | {self.license(r)} | {latest} |")
-        return "\n".join(rows)
-
-    def product_sections(self) -> str:
-        unsorted = self.cfg.get("unsorted", {})
-        out = []
-        for division, repos in self.divisions:
-            out.append(f"### {division}")
-            if division == unsorted.get("name") and unsorted.get("note"):
-                out.append(f"*{unsorted['note']}*")
-            for r in repos:
-                out.append(f"#### {self.emoji(r)} {self.name(r)}")
-                blurb = self.entries[r["databaseId"]].get("blurb") or r["description"] or self.tagline(r)
-                out.append(blurb.strip())
-                out.append(self.meta_line(r))
-        return "\n\n".join(out)
-
-    def meta_line(self, r: dict) -> str:
-        bits = [f"[`{self.org['login']}/{r['name']}`]({r['url']})"]
-        if lang := (r["primaryLanguage"] or {}).get("name"):
-            bits.append(lang)
-        if (lic := self.license(r)) != "—":
-            bits.append(lic)
-        bits.append(f"★ {r['stargazerCount']}")
-        if rel := r["latestRelease"]:
-            bits.append(f"latest release [{rel['tagName']}]({rel['url']})")
-        if r["homepageUrl"]:
-            bits.append(f"[website]({r['homepageUrl']})")
-        if r["isFork"] and r["parent"]:
-            bits.append(f"fork of [{r['parent']['nameWithOwner']}]({r['parent']['url']})")
-        if r["isArchived"]:
-            bits.append("archived")
-        return "<sub>" + " &nbsp;·&nbsp; ".join(bits) + "</sub>"
-
-    def personnel(self) -> str:
-        if not self.members:
-            return "*The personnel files are classified.*"
-        rows = []
-        for i in range(0, len(self.members), PERSONNEL_PER_ROW):
-            tds = []
-            for m in self.members[i:i + PERSONNEL_PER_ROW]:
-                avatar = f"https://avatars.githubusercontent.com/u/{m['databaseId']}?s=128&v=4"
-                name = (f"<br><sub>{html.escape(m['name'])}</sub>"
-                        if m.get("name") and m["name"] != m["login"] else "")
-                tds.append(f'    <td align="center"><a href="{m["url"]}"><img src="{avatar}" '
-                           f'width="64" alt=""><br><sub><b>{m["login"]}</b></sub></a>{name}</td>')
-            rows.append("  <tr>\n" + "\n".join(tds) + "\n  </tr>")
-        return "<table>\n" + "\n".join(rows) + "\n</table>"
-
-    def help_wanted(self) -> str:
-        wanted = [r for r in self.repos if r["helpIssues"]["totalCount"] and not r["isArchived"]]
-        if not wanted:
-            return ("Pick any repository and open a pull request. "
-                    "Bring tests. Three times as many as you think.")
-        links = [f"[{self.name(r)}]({r['url']}/contribute) ({r['helpIssues']['totalCount']})"
-                 for r in wanted]
-        return (f"Issues labelled for newcomers are waiting in {english_list(links)}. "
-                "Bring tests. Three times as many as you think.")
-
-    def security_policies(self) -> str:
-        active = [r for r in self.repos if not r["isArchived"]]
-        with_policy = [r for r in active if r["isSecurityPolicyEnabled"]]
-        if not with_policy:
-            return "Contact a member of Personnel privately instead."
-        if len(with_policy) == len(active):
-            return "Every repository has a security policy explaining how to report it."
-        links = [f"[{self.name(r)}]({r['securityPolicyUrl']})" for r in with_policy]
-        verb = "has a security policy" if len(links) == 1 else "each have a security policy"
-        return f"{english_list(links)} {verb} explaining how to report it."
-
-    def values(self) -> dict[str, str]:
-        return {
-            "logo_url": f"https://avatars.githubusercontent.com/u/{self.org['databaseId']}?s=200&v=4",
-            "org_name": self.org["name"] or self.org["login"],
-            "org_description": self.org.get("description") or "",
-            "header_stats": self.header_stats(),
-            "portfolio_table": self.portfolio_table(),
-            "product_sections": self.product_sections(),
-            "personnel": self.personnel(),
-            "help_wanted": self.help_wanted(),
-            "security_policies": self.security_policies(),
-        }
+def quote_images(cfg: dict, theme: str) -> dict[str, str]:
+    """The quote, and who said it apart from it, so a phone can shrink one and not the other."""
+    ink, grey, _ = THEMES[theme]
+    size = 116
+    lines = [draw(text, -size * 0.035, 98 + i * size * 0.98, size, "medium", ink, TIGHT)
+             for i, text in enumerate(cfg["quote"]["lines"])]
+    return {
+        f"img/quote-{theme}.svg": svg(800, round(len(lines) * size * 0.98) + 12, *lines),
+        f"img/quote-by-{theme}.svg": svg(310, 92, draw(cfg["quote"]["by"], 0, 30, 17, "regular", grey, LINE)),
+    }
 
 
-def render_template(template: str, values: dict[str, str]) -> str:
-    def sub(match: re.Match) -> str:
-        key = match.group(1)
-        if key not in values:
-            sys.exit(f"error: template uses unknown placeholder {{{{ {key} }}}}")
-        return values[key]
-    return re.sub(r"\{\{\s*(\w+)\s*\}\}", sub, template)
+def mark_image(count: int, theme: str) -> str:
+    ink, _, source = THEMES[theme]
+    dots, dots_h = mark(source, 277.5)
+    # At least as tall as the rows, or the last ones would slide under it. The
+    # wordmark sits on the last row's baseline.
+    h = max(count * ROW_H, round(dots_h) + 120)
+    return svg(MARK_W, h, dots, draw("apex.sur", -3, h - 20, 72, "medium", ink, TIGHT))
 
 
-def build() -> str:
-    cfg = tomllib.loads(CONFIG.read_text(encoding="utf-8"))
-    org_login = cfg["org"]
-    gh = GitHub(find_token())
+def icon_image(canvas: int, tile: int = 112) -> str:
+    x, y, w, h = ICON_BOX
+    icon = re.sub(r"<svg[^>]*>", f'<svg width="{tile}" height="{tile}" viewBox="{x} {y} {w} {h}" overflow="visible">',
+                  (HERE / "app-icon.svg").read_text(encoding="utf-8").strip(), count=1)
+    return svg(canvas, tile + 40, icon)
 
-    org = gh.graphql(ORG_QUERY, org=org_login)["organization"]
-    repos = gh.paginate(REPOS_QUERY, "repositories", org=org_login, labels=HELP_LABELS)
-    members = load_members(gh, org_login, cfg.get("members", {}))
-    divisions, entries = select_repos(repos, cfg)
 
-    body = render_template(TEMPLATE.read_text(encoding="utf-8"),
-                           Renderer(cfg, org, divisions, entries, members).values())
-    banner = ("<!-- Generated by readme/generate.py from readme/template.md and "
-              "readme/config.toml. Edits made here are overwritten; change those files instead. -->\n")
-    return banner + body.rstrip() + "\n"
+def row_image(r: Row, theme: str) -> str:
+    ink, grey, _ = THEMES[theme]
+    parts = [draw(fit(drawable(r.name), 22, "medium", ROW_W, NAME), 0, 22, 22, "medium", ink, NAME)]
+    if line := drawable(r.line):
+        parts.append(draw(fit(line, 16, "regular", ROW_W, LINE), 0, 44.5, 16, "regular", grey, LINE))
+    return svg(ROW_W, ROW_H, *parts)
+
+
+# --------------------------------------------------------------------------
+# Page
+
+
+# Without "top", GitHub leaves a few pixels under each row.
+LEFT, TOP = ' align="left"', ' align="top"'
+
+
+def picture(url: str, alt: str, attrs: str = "", narrow: str = "") -> str:
+    """An image that follows the theme. `narrow` holds sources for smaller windows."""
+    return (f'<picture>{narrow}<source media="(prefers-color-scheme: dark)" srcset="{url}-dark.svg">'
+            f'<img{attrs} alt="{html.escape(alt)}" src="{url}-light.svg"></picture>')
+
+
+def slugs(items: list[Row]) -> list[str]:
+    """A file name per row, from its shown name so that a rename keeps the file."""
+    used, out = {"quote", "quote-by", "mark", *(f"icon-{size}" for size in ICON_SIZES)}, []
+    for r in items:
+        slug = re.sub(r"[^a-z0-9._-]+", "-", r.name.lower()).strip("-.") or "repo"
+        if slug in used:
+            slug += f"-{r.id}"
+        used.add(slug)
+        out.append(slug)
+    return out
+
+
+def build(live: list[dict], cfg: dict) -> dict[str, str]:
+    """Every generated file, by its path inside profile/."""
+    items = rows(live, cfg)
+    names = slugs(items)
+    files = {f"img/icon-{size}.svg": icon_image(canvas) for size, (_, canvas) in ICON_SIZES.items()}
+    for theme in THEMES:
+        files |= quote_images(cfg, theme)
+        files[f"img/mark-{theme}.svg"] = mark_image(len(items), theme)
+        files |= {f"img/{name}-{theme}.svg": row_image(r, theme) for name, r in zip(names, items)}
+
+    img = f"https://raw.githubusercontent.com/{cfg['org']}/.github/main/profile/img/"
+    # Smallest first: the browser takes the first source that matches.
+    icons = "".join(f'<source media="{media}" srcset="{img}icon-{size}.svg">'
+                    for size, (media, _) in reversed(ICON_SIZES.items()))
+    quote = picture(img + "quote", " ".join(cfg["quote"]["lines"]))
+    page = [
+        "<!-- Generated by readme/generate.py from readme/config.toml. Edits made here are overwritten. -->",
+        f'<p>{quote}<br>{picture(img + "quote-by", cfg["quote"]["by"])}</p>',
+        f'<p>{picture(img + "mark", "apex.sur", LEFT, icons)}',
+    ]
+    for name, r in zip(names, items):
+        alt = f"{r.name}: {r.line}" if r.line else r.name
+        page.append(f'<a href="{html.escape(r.url)}">{picture(img + name, alt, TOP)}</a><br>')
+    page.append("</p>")
+    return {"README.md": "\n".join(page) + "\n"} | files
+
+
+def on_disk() -> dict[str, str]:
+    paths = [OUT / "README.md", *(OUT / "img").glob("*.svg")]
+    return {p.relative_to(OUT).as_posix(): p.read_text(encoding="utf-8") for p in paths if p.exists()}
+
+
+def write(files: dict[str, str]) -> None:
+    (OUT / "img").mkdir(parents=True, exist_ok=True)
+    for stale in on_disk().keys() - files.keys():
+        (OUT / stale).unlink()
+    for name, text in files.items():
+        (OUT / name).write_text(text, encoding="utf-8")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--check", action="store_true", help="exit 1 if profile/README.md is out of date")
-    mode.add_argument("--stdout", action="store_true", help="print the README instead of writing it")
+    parser.add_argument("--check", action="store_true", help="exit 1 if the page is out of date")
     args = parser.parse_args()
 
-    readme = build()
-    if args.stdout:
-        sys.stdout.write(readme)
-        return 0
-    current = OUTPUT.read_text(encoding="utf-8") if OUTPUT.exists() else ""
-    if args.check:
-        if current != readme:
-            print("profile/README.md is out of date; run readme/generate.py", file=sys.stderr)
-            return 1
-        return 0
-    if current == readme:
-        print("profile/README.md is up to date", file=sys.stderr)
+    cfg = tomllib.loads((HERE / "config.toml").read_text(encoding="utf-8"))
+    files = build(fetch(cfg["org"]), cfg)
+    if files == on_disk():
+        print("The page is up to date.", file=sys.stderr)
+    elif args.check:
+        print("The page is out of date. Run readme/generate.py.", file=sys.stderr)
+        return 1
     else:
-        OUTPUT.write_text(readme, encoding="utf-8")
-        print("profile/README.md updated", file=sys.stderr)
+        write(files)
+        print("Page written.", file=sys.stderr)
     return 0
 
 

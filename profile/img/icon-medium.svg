@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="450" height="152" viewBox="0 0 450 152">
+<svg width="112" height="112" viewBox="100 100 824 824" overflow="visible">
+<defs>
+<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="1" stop-color="#ececec"></stop></linearGradient>
+<linearGradient id="drop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a2a"></stop><stop offset=".6" stop-color="#121212"></stop><stop offset="1" stop-color="#1c1c1c"></stop></linearGradient>
+<linearGradient id="rim" x1=".18" y1=".04" x2=".82" y2=".96"><stop offset="0" stop-color="#fff" stop-opacity=".62"></stop><stop offset=".4" stop-color="#fff" stop-opacity=".12"></stop><stop offset=".68" stop-color="#fff" stop-opacity=".06"></stop><stop offset="1" stop-color="#fff" stop-opacity=".34"></stop></linearGradient>
+<radialGradient id="glow" cx=".53" cy=".55" r=".56"><stop offset=".55" stop-color="#fff" stop-opacity="0"></stop><stop offset=".82" stop-color="#fff" stop-opacity=".08"></stop><stop offset="1" stop-color="#fff" stop-opacity=".34"></stop></radialGradient>
+<filter id="fall" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="17"></feGaussianBlur></filter>
+<filter id="touch" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5"></feGaussianBlur></filter>
+<filter id="soften" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.4"></feGaussianBlur></filter>
+<filter id="lift" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+</defs>
+<path d="M320.2 100L703.8 100C844.7 100 924 179.3 924 320.2L924 703.8C924 844.7 844.7 924 703.8 924L320.2 924C179.3 924 100 844.7 100 703.8L100 320.2C100 179.3 179.3 100 320.2 100Z" fill="#000" opacity=".14" transform="translate(0 10)" filter="url(#lift)"></path>
+<path d="M320.2 100L703.8 100C844.7 100 924 179.3 924 320.2L924 703.8C924 844.7 844.7 924 703.8 924L320.2 924C179.3 924 100 844.7 100 703.8L100 320.2C100 179.3 179.3 100 320.2 100Z" fill="url(#paper)"></path>
+<path d="M320.2 100L703.8 100C844.7 100 924 179.3 924 320.2L924 703.8C924 844.7 844.7 924 703.8 924L320.2 924C179.3 924 100 844.7 100 703.8L100 320.2C100 179.3 179.3 100 320.2 100Z" fill="none" stroke="#000" stroke-opacity=".08" stroke-width="2"></path>
+<g transform="translate(0 20)" opacity=".26" filter="url(#fall)"><circle cx="534.9" cy="299.8" r="64.5" fill="#000"></circle><circle cx="349.8" cy="472.5" r="68.6" fill="#000"></circle><circle cx="686.7" cy="433" r="56.2" fill="#000"></circle><circle cx="628.5" cy="572.3" r="31.2" fill="#000"></circle><circle cx="489.1" cy="703.4" r="85.3" fill="#000"></circle></g>
+<g transform="translate(0 5)" opacity=".16" filter="url(#touch)"><circle cx="534.9" cy="299.8" r="64.5" fill="#000"></circle><circle cx="349.8" cy="472.5" r="68.6" fill="#000"></circle><circle cx="686.7" cy="433" r="56.2" fill="#000"></circle><circle cx="628.5" cy="572.3" r="31.2" fill="#000"></circle><circle cx="489.1" cy="703.4" r="85.3" fill="#000"></circle></g>
+<circle cx="534.9" cy="299.8" r="64.5" fill="url(#drop)"></circle><circle cx="349.8" cy="472.5" r="68.6" fill="url(#drop)"></circle><circle cx="686.7" cy="433" r="56.2" fill="url(#drop)"></circle><circle cx="628.5" cy="572.3" r="31.2" fill="url(#drop)"></circle><circle cx="489.1" cy="703.4" r="85.3" fill="url(#drop)"></circle>
+<circle cx="534.9" cy="299.8" r="64.5" fill="url(#glow)"></circle><circle cx="349.8" cy="472.5" r="68.6" fill="url(#glow)"></circle><circle cx="686.7" cy="433" r="56.2" fill="url(#glow)"></circle><circle cx="628.5" cy="572.3" r="31.2" fill="url(#glow)"></circle><circle cx="489.1" cy="703.4" r="85.3" fill="url(#glow)"></circle>
+<g filter="url(#soften)"><circle cx="534.9" cy="299.8" r="61" fill="none" stroke="url(#rim)" stroke-width="3.9"></circle><circle cx="349.8" cy="472.5" r="65" fill="none" stroke="url(#rim)" stroke-width="4.1"></circle><circle cx="686.7" cy="433" r="53" fill="none" stroke="url(#rim)" stroke-width="3.5"></circle><circle cx="628.5" cy="572.3" r="27.9" fill="none" stroke="url(#rim)" stroke-width="3.5"></circle><circle cx="489.1" cy="703.4" r="81.3" fill="none" stroke="url(#rim)" stroke-width="5.1"></circle></g>
+</svg>
+</svg>
