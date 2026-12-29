@@ -7,6 +7,11 @@ org = "apexsur"
 lines = ["Nuestro norte", "es el Sur."]
 by = "Joaquín Torres García, Montevideo, 1935"
 
+# A link under the quote, to where people can talk to us.
+[chat]
+line = "Chat with us on Fluxer"
+url = "https://fluxer.gg/WEYbeUX0"
+
 # Projects, in the order they appear.
 #
 #   repo  the repository's name on GitHub

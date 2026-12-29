@@ -5,7 +5,7 @@ next run overwrites them.
 
 | File | What it holds |
 |---|---|
-| `config.toml` | The quote, and each project's order, name and sentence |
+| `config.toml` | The quote, the chat invite, and each project's order, name and sentence |
 | `generate.py` | Lists the repositories from GitHub and draws the page (standard library only) |
 | `test_generate.py` | Its tests |
 | `mark-black.svg`, `mark-white.svg`, `app-icon.svg` | The brand's own files, used unaltered |

@@ -13,6 +13,7 @@ import generate as g
 CONFIG = {
     "org": "apexsur",
     "quote": {"lines": ["Nuestro norte", "es el Sur."], "by": "Joaquín Torres García, Montevideo, 1935"},
+    "chat": {"line": "Chat with us", "url": "https://example.org/invite"},
     "repos": [
         {"repo": "tero", "line": "A Wayland compositor in strict C11"},
         {"repo": "oldname", "id": 1, "name": "newname", "line": "A fast terminal"},
@@ -140,6 +141,10 @@ class Page(unittest.TestCase):
         self.assertIn('alt="newname: A fast terminal"', self.page)
         self.assertEqual(self.page.count("<img "), self.page.count(' alt="'))
 
+    def test_the_invite_is_a_link_that_reads_aloud(self):
+        self.assertIn('<a href="https://example.org/invite"><picture>', self.page)
+        self.assertIn('alt="Chat with us"', self.page)
+
     def test_descriptions_cannot_break_out_of_the_page(self):
         files = g.build(LIVE + [repo(9, "x", '"><script>alert(1)</script>')], CONFIG)
         self.assertNotIn("<script", files["README.md"])
@@ -167,7 +172,7 @@ class Page(unittest.TestCase):
             self.assertEqual(g.drawable(r.line), r.line)
             self.assertEqual(g.fit(r.line, 16, "regular", g.ROW_W, g.LINE), r.line)
         shown = [e for e in cfg["repos"] if not e.get("hidden")]
-        self.assertEqual(g.build(live, cfg)["README.md"].count("<a href="), len(shown))
+        self.assertEqual(g.build(live, cfg)["README.md"].count("<a href="), len(shown) + 1)
 
     def test_the_same_input_gives_the_same_files(self):
         self.assertEqual(self.files, g.build(LIVE, CONFIG))
